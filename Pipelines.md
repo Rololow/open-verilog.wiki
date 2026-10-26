@@ -151,6 +151,21 @@ For a small pipeline, the control conditions replace the logic that would otherw
 boundary. For a design with many stages and controls that interact, the rules are where the time goes. A design that
 only carries values from one stage to the next (no stalls, no flushes) needs only the stage declarations.
 
+## Reset
+
+The reset is a port or a directive. `reset rstn low async;` makes the reset asynchronous: the valid bits and the
+clocked values clear on the falling edge of `rstn`, without waiting for the clock. Without `async`, they clear on the
+next clock edge while the reset is high.
+
+```systemverilog ov
+pipeline Async(input clk, input rstn, input logic valid_in, input logic [7:0] a,
+               output logic [7:0] y, output logic valid_out) {
+  reset rstn low async;
+  stage first { val x = a + 1; }
+  stage out   { assign y = x.wrap(); }
+}
+```
+
 ## A parametric number of stages
 
 `for` inside a pipeline generates stages, one per iteration: `step_0`, ..., `step_{N-1}`. A pipeline-level array is
