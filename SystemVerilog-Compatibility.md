@@ -30,16 +30,24 @@ For a function, write the logic with the `.ov` form `fn name(...) -> type { retu
 
 ## Lint
 
-`lint` checks plain `.sv` and `.v` files without rewriting them: a clock-domain crossing, a reset used in two styles, a
-latch, a driver written in two places, an unconnected port. It is the Python command `python -m ovc lint`. The Rust
-compiler does not have it yet.
+`ovc lint` checks plain `.sv` and `.v` files without rewriting them. It preprocesses the files in order as one unit
+(macros carry over), parses them, then checks them together:
 
-The porting work, in order:
+```
+ovc lint rtl/ +incdir+rtl/inc -DFAST=1 --only cdc,handshake --werror
+ovc lint -f files.f --top core
+```
 
-1. the preprocessor (`` `define `` with arguments, `` `ifdef ``, `` `include ``, `+incdir+`, `-D`);
-2. the report: file and line of each finding, `// ovc: ignore <category>` on a line, `--only`, `--ignore`, `--werror`;
-3. the clock-domain, handshake and reset checks, which the Rust compiler already has for `.ov` files;
-4. the width, latch, driver and connection checks, which exist only in the Python compiler.
+Each finding gives its category, its file and line (the line as written, not the preprocessed one). A line can silence
+a category: `// ovc: ignore cdc` (or `all`). Files that cannot be read, preprocessed or parsed are reported as not
+analyzed, and the lint exits with 1.
 
-Until step 4 is done, the Rust lint, once it exists, will not report width or latch problems: use the Python lint for
-those.
+The categories that exist today: `cdc`, `handshake` and `reset` (the checks of the clock domains and of the resets).
+
+Known limits:
+
+- a directive in the middle of a line, such as `` `ifdef `` after code on the same line, is not handled: put the
+  directive on its own line (the generated SystemVerilog of `ovc` has some, inside its assertions);
+- the width, latch, driver and connection checks are not in the Rust lint yet. They exist only in the Python compiler,
+  so use the Python lint for them until they are ported;
+- the messages are not rewritten for `.sv` files (the advice of `.ov` files still says `.wrap()`).
