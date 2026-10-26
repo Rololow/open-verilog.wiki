@@ -42,12 +42,18 @@ Each finding gives its category, its file and line (the line as written, not the
 a category: `// ovc: ignore cdc` (or `all`). Files that cannot be read, preprocessed or parsed are reported as not
 analyzed, and the lint exits with 1.
 
-The categories that exist today: `cdc`, `handshake` and `reset` (the checks of the clock domains and of the resets).
+The categories that exist today:
+
+- `cdc`, `handshake`, `reset`: the clock-domain, valid/ready and reset checks;
+- `latch`: a combinational signal not assigned on every path;
+- `driver`: a signal driven from two places, an output that nothing drives;
+- `connection`: an input without default that an instance leaves unconnected;
+- `process`: `<=` in an `always_comb`, `=` on a signal another process reads in a clocked block.
 
 Known limits:
 
 - a directive in the middle of a line, such as `` `ifdef `` after code on the same line, is not handled: put the
   directive on its own line (the generated SystemVerilog of `ovc` has some, inside its assertions);
-- the width, latch, driver and connection checks are not in the Rust lint yet. They exist only in the Python compiler,
-  so use the Python lint for them until they are ported;
+- the width checks (`width`, `carry`, `sizing`, `slice`, `sign`) are not in the Rust lint yet: use the Python lint for them;
+- the findings of an assignment are placed on the block that holds it (the statements do not keep a position yet);
 - the messages are not rewritten for `.sv` files (the advice of `.ov` files still says `.wrap()`).
