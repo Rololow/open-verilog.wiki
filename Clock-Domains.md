@@ -82,3 +82,35 @@ module Bridge(input clk_a, input rst_a, input clk_b, input rst_b, input logic [7
 
 The examples do not show what an error looks like. A register of `clk_b` that reads a register of `clk_a` directly is a
 crossing: the compiler refuses it with the message `clock-domain crossing in module ...`.
+
+## Declaring the domain of a port
+
+The domain of a port is inferred from the registers that read it, and nothing has to be written. To state it, and have
+the compiler check it, write `domain p : clk;` in the module, where `clk` is an input clock:
+
+```
+module Sub(input clk_b, input logic d, output logic q) {
+  domain d : clk_b;     // d is read in clk_b; an instance that drives it from another clock is an error
+  domain q : clk_b;     // q is in clk_b
+  ...
+}
+```
+
+An input declared with `domain` must be used in that domain only; an output must be driven from it. An `async` input has
+no domain to declare.
+
+## The standard library
+
+The crossings are also in the standard library, available in every file without a definition (a definition of the same
+name in the design takes precedence):
+
+- `Sync<W>(clk, d, q)`: the two-flop synchronizer above.
+- `PulseSync(clk_src, rst_src, pulse, clk_dst, rst_dst, out)`: one pulse of the source clock is one pulse of the
+  destination clock. It toggles a register of the source domain and sends the toggle through a `Sync`. Two pulses closer
+  than three cycles of the destination clock are merged.
+- `AsyncFifo<W, A>(wclk, wrst, push, wdata, full, rclk, rrst, pop, rdata, empty)`: 2^A entries, Gray-coded pointers.
+
+The project does not simulate them. They were checked by hand in Questa, with two unrelated clocks (100 MHz and about
+71 MHz): 869 pulses and 7143 words came out once each, in order, with the full and the empty flags reached. A broken empty
+flag is caught by the same testbench. The `async` inputs
+and declarations of a design are listed by `ovc audit`.
